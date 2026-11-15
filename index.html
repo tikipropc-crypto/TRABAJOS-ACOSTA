@@ -41,12 +41,17 @@ textarea{min-height:84px;resize:vertical}
 .job{display:flex;justify-content:space-between;gap:10px}
 .job b{font-size:17px}
 .mute{color:var(--mute);font-size:14px}
-.acts{display:flex;gap:8px;margin-top:10px}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .pick{display:flex;gap:12px;align-items:center;cursor:pointer;margin:0;font-weight:400}
 .pick input{width:24px;height:24px;flex:none;accent-color:var(--pri)}
 .pick.on{background:var(--sel)}
 .pick{border-radius:12px;padding:12px;border:1.5px solid var(--line);margin-bottom:8px;background:var(--card)}
 .empty{text-align:center;color:var(--mute);padding:28px 10px}
+.qty{display:flex;gap:8px;align-items:center}
+.qty button{flex:none;width:52px;height:48px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:inherit;font-size:24px;font-weight:700}
+.qty input{text-align:center;font-weight:700;font-size:18px}
+.keep{display:flex;gap:12px;align-items:center;margin-top:14px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--sel);font-weight:600;cursor:pointer}
+.keep input{width:24px;height:24px;flex:none;accent-color:var(--pri)}
 #prev{min-height:240px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
@@ -71,6 +76,13 @@ textarea{min-height:84px;resize:vertical}
     </div>
     <button class="link" id="editTypes">Quitar tipos</button>
 
+    <div class="lbl">Cantidad</div>
+    <div class="qty">
+      <button type="button" id="qMinus" aria-label="Menos">−</button>
+      <input id="qty" type="number" inputmode="numeric" min="1" max="99" value="1" aria-label="Cantidad de trabajos">
+      <button type="button" id="qPlus" aria-label="Más">+</button>
+    </div>
+
     <label for="client">Cliente</label>
     <input id="client" placeholder="Nombre del cliente" autocomplete="off">
     <label for="place">Lugar</label>
@@ -79,14 +91,18 @@ textarea{min-height:84px;resize:vertical}
     <input id="date" type="date">
     <label for="notes">Notas</label>
     <textarea id="notes" placeholder="Detalles del trabajo (opcional)"></textarea>
+
+    <label class="keep" for="keep"><input type="checkbox" id="keep"><span>Seguir con el mismo cliente, lugar y día<br><span class="mute" style="font-weight:400">Al guardar, solo cambias el trabajo</span></span></label>
+
     <button class="btn" id="saveJob">Guardar trabajo</button>
+    <button class="btn alt" id="newClient">Cliente nuevo (limpiar cliente y lugar)</button>
     <button class="btn alt" id="cancelEdit" style="display:none">Cancelar edición</button>
   </div>
 <details class="card" id="imp">
-  <summary style="font-weight:700;cursor:pointer">Importar desde Notas</summary>
-  <div class="mute" style="margin:8px 0">Copia el texto de tu nota, pégalo aquí y se leerán los trabajos para agregarlos al registro. Revisa la lista antes de agregar.</div>
-  <textarea id="impText" placeholder="Pega aquí tu nota" style="min-height:140px"></textarea>
-  <button class="btn" id="impRead">Leer nota</button>
+  <summary style="font-weight:700;cursor:pointer">Importar desde Notas o WhatsApp</summary>
+  <div class="mute" style="margin:8px 0">Copia el texto de tu nota, o los reportes que enviaste por WhatsApp, y pégalo aquí. Se leerán los trabajos para agregarlos al registro. Los que ya estén registrados se marcan y no se duplican. Revisa la lista antes de agregar.</div>
+  <textarea id="impText" placeholder="Pega aquí tu nota o tus mensajes de WhatsApp" style="min-height:140px"></textarea>
+  <button class="btn" id="impRead">Leer texto</button>
   <div id="impOut" style="margin-top:12px"></div>
 </details>
 </section>
@@ -119,14 +135,17 @@ textarea{min-height:84px;resize:vertical}
 
 <script>
 (function(){
-var types=['Instalación','Desinstalación'],jobs=[],selType=null,editId=null,removing=false,pickedDays={},phone='';
+var types=['Instalación','Desinstalación'],jobs=[],selType=null,editId=null,removing=false,pickedDays={},phone='',keep=true;
 function $(s){return document.querySelector(s)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function load(){try{var d=JSON.parse(localStorage.getItem('trabajos')||'null');if(d){types=d.types||types;jobs=d.jobs||[];phone=d.phone||''}}catch(e){}}
-function snap(){return {types:types,jobs:jobs,phone:phone}}
+function load(){try{var d=JSON.parse(localStorage.getItem('trabajos')||'null');if(d){types=d.types||types;jobs=d.jobs||[];phone=d.phone||'';if(typeof d.keep==='boolean')keep=d.keep}}catch(e){}}
+function snap(){return {types:types,jobs:jobs,phone:phone,keep:keep}}
 function save(){
   try{localStorage.setItem('trabajos',JSON.stringify(snap()))}catch(e){}
 }
+function q(j){var n=parseInt(j.qty,10);return n>0?n:1}
+function qs(j){return q(j)>1?' x'+q(j):''}
+function getQty(){var n=parseInt($('#qty').value,10);return n>0?Math.min(n,99):1}
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function parse(iso){var p=iso.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
 function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
@@ -163,23 +182,31 @@ function addType(){
 $('#ntAdd').onclick=addType;
 $('#ntInput').onkeydown=function(e){if(e.key==='Enter')addType()};
 
+$('#qMinus').onclick=function(){$('#qty').value=Math.max(1,getQty()-1)};
+$('#qPlus').onclick=function(){$('#qty').value=Math.min(99,getQty()+1)};
+$('#qty').onblur=function(){$('#qty').value=getQty()};
+$('#keep').onchange=function(){keep=this.checked;save()};
+
 function resetForm(){
-  editId=null;$('#client').value='';$('#place').value='';$('#notes').value='';$('#date').value=today();
+  editId=null;$('#client').value='';$('#place').value='';$('#notes').value='';$('#date').value=today();$('#qty').value=1;
   $('#saveJob').textContent='Guardar trabajo';$('#cancelEdit').style.display='none';
 }
+$('#newClient').onclick=function(){$('#client').value='';$('#place').value='';$('#client').focus()};
 $('#saveJob').onclick=function(){
   if(!selType){toast('Elige un tipo de trabajo');return}
-  var client=$('#client').value.trim(),place=$('#place').value.trim(),date=$('#date').value||today(),notes=$('#notes').value.trim();
+  var client=$('#client').value.trim(),place=$('#place').value.trim(),date=$('#date').value||today(),notes=$('#notes').value.trim(),qty=getQty();
   if(editId){
-    jobs.forEach(function(j){if(j.id===editId){j.type=selType;j.client=client;j.place=place;j.date=date;j.notes=notes}});
-    toast('Cambios guardados');
-  }else{
-    jobs.push({id:Date.now()+''+Math.floor(Math.random()*1000),type:selType,client:client,place:place,date:date,notes:notes});
-    toast('Trabajo guardado');
+    jobs.forEach(function(j){if(j.id===editId){j.type=selType;j.client=client;j.place=place;j.date=date;j.notes=notes;j.qty=qty}});
+    save();resetForm();toast('Cambios guardados');return;
   }
-  save();resetForm();
+  jobs.push({id:Date.now()+''+Math.floor(Math.random()*1000),type:selType,client:client,place:place,date:date,notes:notes,qty:qty});
+  save();
+  if(keep){
+    $('#notes').value='';$('#qty').value=1;selType=null;renderTypes();
+    toast('Guardado. Elige el siguiente trabajo');window.scrollTo(0,0);
+  }else{resetForm();toast('Trabajo guardado')}
 };
-$('#cancelEdit').onclick=resetForm;
+$('#cancelEdit').onclick=function(){resetForm();selType=null;renderTypes()};
 
 function byDay(){
   var m={};jobs.forEach(function(j){(m[j.date]=m[j.date]||[]).push(j)});return m;
@@ -190,19 +217,28 @@ function renderHis(){
   ds.forEach(function(d){
     h+='<div class="day">'+esc(dayLong(d))+'</div>';
     m[d].forEach(function(j){
-      h+='<div class="card"><div class="job"><div><b>'+esc(j.type)+'</b>'+
+      h+='<div class="card"><div class="job"><div><b>'+esc(j.type)+esc(qs(j))+'</b>'+
       (j.client?'<div>Cliente: '+esc(j.client)+'</div>':'')+(j.place?'<div>'+esc(j.place)+'</div>':'')+(j.notes?'<div class="mute">'+esc(j.notes)+'</div>':'')+
       '</div></div><div class="acts"><button class="btn alt sm" data-e="'+j.id+'">Editar</button>'+
+      '<button class="btn alt sm" data-r="'+j.id+'">Repetir cliente y lugar</button>'+
       '<button class="btn alt sm" data-d="'+j.id+'" style="color:var(--danger)">Borrar</button></div></div>';
     });
   });
   $('#hisList').innerHTML=h;
+  function find(id){return jobs.filter(function(x){return x.id===id})[0]}
   $('#hisList').querySelectorAll('[data-e]').forEach(function(b){b.onclick=function(){
-    var j=jobs.filter(function(x){return x.id===b.dataset.e})[0];if(!j)return;
+    var j=find(b.dataset.e);if(!j)return;
     editId=j.id;selType=j.type;if(types.indexOf(j.type)<0)types.push(j.type);
-    $('#client').value=j.client||'';$('#place').value=j.place;$('#date').value=j.date;$('#notes').value=j.notes;
+    $('#client').value=j.client||'';$('#place').value=j.place;$('#date').value=j.date;$('#notes').value=j.notes;$('#qty').value=q(j);
     $('#saveJob').textContent='Guardar cambios';$('#cancelEdit').style.display='block';
     renderTypes();tab('reg');window.scrollTo(0,0);
+  }});
+  $('#hisList').querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){
+    var j=find(b.dataset.r);if(!j)return;
+    editId=null;selType=null;
+    $('#client').value=j.client||'';$('#place').value=j.place||'';$('#date').value=j.date;$('#notes').value='';$('#qty').value=1;
+    $('#saveJob').textContent='Guardar trabajo';$('#cancelEdit').style.display='none';
+    renderTypes();tab('reg');window.scrollTo(0,0);toast('Elige el trabajo nuevo');
   }});
   $('#hisList').querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){
     if(b.dataset.armed){jobs=jobs.filter(function(x){return x.id!==b.dataset.d});save();renderHis();return}
@@ -215,7 +251,7 @@ function renderRep(){
   var m=byDay(),ds=Object.keys(m).sort().reverse(),h='';
   if(!ds.length)h='<div class="empty">No hay trabajos para reportar.</div>';
   ds.forEach(function(d){
-    var names=m[d].map(function(j){return j.type}).join(', ');
+    var names=m[d].map(function(j){return j.type+qs(j)}).join(', ');
     h+='<label class="pick'+(pickedDays[d]?' on':'')+'"><input type="checkbox" data-d="'+d+'"'+(pickedDays[d]?' checked':'')+'><span><b>'+esc(dayLong(d))+'</b><br><span class="mute">'+m[d].length+(m[d].length===1?' trabajo: ':' trabajos: ')+esc(names)+'</span></span></label>';
   });
   $('#days').innerHTML=h;
@@ -233,8 +269,8 @@ function buildText(){
   ds.forEach(function(d){
     L.push('*'+dayLong(d)+'*');
     m[d].forEach(function(j,i){
-      total++;counts[j.type]=(counts[j.type]||0)+1;
-      L.push((i+1)+') '+j.type);
+      total+=q(j);counts[j.type]=(counts[j.type]||0)+q(j);
+      L.push((i+1)+') '+j.type+qs(j));
       if(j.client)L.push('    Cliente: '+j.client);
       if(j.place)L.push('    Lugar: '+j.place);
       if(j.notes)L.push('    Notas: '+j.notes);
@@ -267,11 +303,11 @@ function copyTxt(t){
 var impItems=[];
 function renderImp(){
   var out=$('#impOut');
-  if(!impItems.length){out.innerHTML='<div class="empty" style="padding:10px">No encontré trabajos en esa nota.</div>';return}
+  if(!impItems.length){out.innerHTML='<div class="empty" style="padding:10px">No encontré trabajos en ese texto.</div>';return}
   var h='<div class="lbl">Encontré '+impItems.length+(impItems.length===1?' trabajo':' trabajos')+'</div>',n=0;
   impItems.forEach(function(o,i){
     if(o.on)n++;
-    h+='<label class="pick'+(o.on?' on':'')+'"><input type="checkbox" data-k="'+i+'"'+(o.on?' checked':'')+'><span><b>'+esc(o.type)+'</b> · '+esc(dayShort(o.date))+'<br><span class="mute">'+esc([o.client,o.place].filter(Boolean).join(' · ')||'Sin cliente ni lugar')+(o.notes?' — '+esc(o.notes):'')+(o.dup?' (ya registrado)':'')+'</span></span></label>';
+    h+='<label class="pick'+(o.on?' on':'')+'"><input type="checkbox" data-k="'+i+'"'+(o.on?' checked':'')+'><span><b>'+esc(o.type)+esc(qs(o))+'</b> · '+esc(dayShort(o.date))+'<br><span class="mute">'+esc([o.client,o.place].filter(Boolean).join(' · ')||'Sin cliente ni lugar')+(o.notes?' — '+esc(o.notes):'')+(o.dup?' (ya registrado)':'')+'</span></span></label>';
   });
   h+='<button class="btn" id="impAdd"'+(n?'':' disabled')+'>Agregar '+n+' al registro</button>';
   out.innerHTML=h;
@@ -281,7 +317,7 @@ function renderImp(){
     impItems.forEach(function(o){
       if(!o.on)return;
       if(types.indexOf(o.type)<0)types.push(o.type);
-      jobs.push({id:Date.now()+''+Math.floor(Math.random()*100000)+added,type:o.type,client:o.client,place:o.place,date:o.date,notes:o.notes});
+      jobs.push({id:Date.now()+''+Math.floor(Math.random()*100000)+added,type:o.type,client:o.client,place:o.place,date:o.date,notes:o.notes,qty:q(o)});
       added++;
     });
     save();renderTypes();impItems=[];$('#impText').value='';$('#impOut').innerHTML='';
@@ -291,37 +327,51 @@ function renderImp(){
 function norm(x){return x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
 var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function iso3(d,mo,y){if(y<100)y+=2000;if(mo<1||mo>12||d<1||d>31)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
-function findDate(line){
-  var yr=new Date().getFullYear(),m=line.match(/(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?/);
+function findDate(line,yr){
+  var m=line.match(/(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?/);
   if(m)return {iso:iso3(+m[1],+m[2],m[3]?+m[3]:yr),txt:m[0]};
   m=norm(line).match(/(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)(?:\s+(?:de\s+)?(\d{4}))?/);
   if(m)return {iso:iso3(+m[1],MESES.indexOf(m[2])+1,m[3]?+m[3]:yr),txt:line.substr(m.index,m[0].length)};
   return null;
 }
+var WAPRE=/^\[?\d{1,2}\/\d{1,2}\/\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s?[ap]\.?\s?m\.?)?\]?\s*(?:-\s*)?[^:]{0,40}:\s*/i;
 function parseNote(txt){
-  var cur=today(),res=[],cand=types.slice().sort(function(a,b){return b.length-a.length});
+  var cur=today(),yr=new Date().getFullYear(),res=[],cand=types.slice().sort(function(a,b){return b.length-a.length});
+  var ym=txt.match(/\d{1,2}[\/\-.]\d{1,2}[\/\-.](\d{4})/);if(ym)yr=+ym[1];
   txt.split(/\r?\n/).forEach(function(raw){
-    var line=raw.normalize('NFC').trim().replace(/^[\-•*·]\s*/,'').replace(/^\d+[.)]\s+/,'');
+    var line=raw.normalize('NFC').replace(/\*/g,'').replace(WAPRE,'').trim();
     if(!line)return;
+    if(/^[-–—_=]{3,}$/.test(line)||/^total\s*:/i.test(line)||/^reporte de trabajos/i.test(line))return;
+    if(/^[-•·]\s*[^:]+:\s*\d+\s*$/.test(line))return;
+    line=line.replace(/^[-•·]\s*/,'');
+    var rm=line.match(/^\d+\)\s+(.+)$/);
+    if(rm&&!/[-–—,;:|]/.test(rm[1])&&rm[1].length<=45){
+      var name=rm[1].trim(),qn=1,qm=name.match(/\s+x\s*(\d+)$/i);
+      if(qm){qn=+qm[1];name=name.slice(0,qm.index).trim()}
+      if(name){res.push({type:name,client:'',place:'',date:cur,notes:'',qty:qn});return}
+    }
+    line=line.replace(/^\d+[.)]\s+/,'');
     var fm=line.match(/^(cliente|lugar|notas?)\s*[:=]\s*(.*)$/i);
     if(fm&&res.length){var k=norm(fm[1]),last=res[res.length-1];if(k==='cliente')last.client=fm[2].trim();else if(k==='lugar')last.place=fm[2].trim();else last.notes=(last.notes?last.notes+', ':'')+fm[2].trim();return}
-    var dt=findDate(line),nl=norm(line),t=null,idx=-1;
+    var dt=findDate(line,yr),nl=norm(line),t=null,idx=-1;
     cand.forEach(function(c){if(!t){var p=nl.indexOf(norm(c));if(p>=0){t=c;idx=p}}});
     if(!t){if(dt&&dt.iso)cur=dt.iso;return}
     var rest=line.slice(0,idx)+' | '+line.slice(idx+t.length);
     if(dt)rest=rest.replace(dt.txt,' | ');
+    var qn2=1,qm2=rest.match(/(?:^|[\s|])x\s*(\d{1,2})(?=$|[\s|,;])/i);
+    if(qm2){qn2=+qm2[1];rest=rest.replace(qm2[0],' | ')}
     var cl='',pl='';
     var m1=rest.match(/cliente\s*[:=]\s*((?:(?!lugar\s*[:=])[^|,;])+)/i);if(m1){cl=m1[1].trim();rest=rest.replace(m1[0],' | ')}
     var m2=rest.match(/lugar\s*[:=]\s*([^|,;]+)/i);if(m2){pl=m2[1].trim();rest=rest.replace(m2[0],' | ')}
     var parts=rest.split(/\s*[|\-–—,;·:]\s*|\s{2,}/).map(function(x){return x.trim()}).filter(Boolean);
     if(!cl&&parts.length)cl=parts.shift();
     if(!pl&&parts.length)pl=parts.shift();
-    res.push({type:t,client:cl,place:pl,date:(dt&&dt.iso)||cur,notes:parts.join(', ')});
+    res.push({type:t,client:cl,place:pl,date:(dt&&dt.iso)||cur,notes:parts.join(', '),qty:qn2});
   });
   return res;
 }
 $('#impRead').onclick=function(){
-  var txt=$('#impText').value.trim();if(!txt){toast('Pega primero tu nota');return}
+  var txt=$('#impText').value.trim();if(!txt){toast('Pega primero tu texto');return}
   impItems=parseNote(txt);
   impItems.forEach(function(o){
     o.dup=jobs.some(function(j){return j.date===o.date&&j.type===o.type&&(j.place||'')===o.place&&(j.client||'')===o.client});
@@ -347,7 +397,7 @@ $('#bkFile').onchange=function(){
   r.readAsText(f);this.value='';
 };
 if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist()}catch(e){}}
-load();$('#date').value=today();renderTypes();
+load();$('#date').value=today();$('#keep').checked=keep;renderTypes();
 
 })();
 </script>
