@@ -55,20 +55,35 @@ textarea{min-height:84px;resize:vertical}
 #prev{min-height:240px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
+main{max-width:720px}
+@media(min-width:900px){main{max-width:980px}.kpis{grid-template-columns:repeat(4,1fr)}}
+h1{font-size:28px;background:linear-gradient(90deg,var(--pri),#2b8cd6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{box-shadow:0 2px 10px rgba(0,0,0,.06);animation:up .25s}@keyframes up{from{opacity:0;transform:translateY(6px)}}
+.tabs{position:sticky;top:0;z-index:5}.tabs button{transition:.2s}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.kpi b{display:block;font-size:28px;color:var(--pri)}
+.bar{height:10px;background:var(--pri);border-radius:6px;min-width:3px}
+.brow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}.brow span{width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brow div{flex:none}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--sel);margin-left:6px;font-weight:600}
+select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:12px}
 </style>
 </head>
 <body>
 <main>
 <h1>Registro de trabajos</h1>
 <div class="tabs" role="tablist">
-  <button role="tab" data-t="reg" aria-selected="true">Registrar</button>
+  <button role="tab" data-t="ini" aria-selected="true">Inicio</button>
+  <button role="tab" data-t="reg" aria-selected="false">Registrar</button>
   <button role="tab" data-t="his" aria-selected="false">Historial</button>
   <button role="tab" data-t="rep" aria-selected="false">Reporte</button>
 </div>
 
-<section id="reg" class="on">
+<section id="ini" class="on"><div id="stats"></div></section>
+
+<section id="reg">
   <div class="card">
     <div class="lbl">Tipo de trabajo</div>
+    <input id="tq" type="search" placeholder="Buscar tipo de trabajo" autocomplete="off" style="margin-bottom:10px">
     <div class="chips" id="types"></div>
     <div id="newtype" class="row" style="display:none;margin-top:10px">
       <input id="ntInput" placeholder="Ej: Mantenimiento" maxlength="40">
@@ -84,13 +99,14 @@ textarea{min-height:84px;resize:vertical}
     </div>
 
     <label for="client">Cliente</label>
-    <input id="client" placeholder="Nombre del cliente" autocomplete="off">
+    <input id="client" list="cl" placeholder="Nombre del cliente" autocomplete="off"><datalist id="cl"></datalist>
     <label for="place">Lugar</label>
-    <input id="place" placeholder="Ej: Oficina Centro, Calle Larga" autocomplete="off">
+    <input id="place" list="pl" placeholder="Ej: Oficina Centro, Calle Larga" autocomplete="off"><datalist id="pl"></datalist>
     <label for="date">Día</label>
     <input id="date" type="date">
     <label for="notes">Notas</label>
     <textarea id="notes" placeholder="Detalles del trabajo (opcional)"></textarea>
+    <details class="card" id="ext" style="margin:12px 0 0"><summary style="font-weight:700;cursor:pointer">Más datos (opcional)</summary><label for="price">Precio ($)</label><input id="price" inputmode="decimal" placeholder="0.00"><label for="mat">Materiales usados</label><input id="mat" placeholder="Ej: 3 m de tubería, gas R410"><label for="status">Estado</label><select id="status"><option value="realizado">Realizado</option><option value="pendiente">Pendiente</option></select></details>
 
     <label class="keep" for="keep"><input type="checkbox" id="keep"><span>Seguir con el mismo cliente, lugar y día<br><span class="mute" style="font-weight:400">Al guardar, solo cambias el trabajo</span></span></label>
 
@@ -107,12 +123,13 @@ textarea{min-height:84px;resize:vertical}
 </details>
 </section>
 
-<section id="his"><div id="hisList"></div>
-<div class="card"><div class="lbl">Respaldo de tus datos</div><div class="mute">Tus trabajos se guardan en este teléfono. Descarga un respaldo de vez en cuando por seguridad.</div>
+<section id="his"><div class="card"><input id="fq" type="search" placeholder="Buscar cliente, tipo, lugar o nota"><div class="row" style="margin-top:8px"><input id="fa" type="date" aria-label="Desde"><input id="fb" type="date" aria-label="Hasta"></div><select id="fs" style="margin-top:8px"><option value="">Todos los estados</option><option value="realizado">Realizados</option><option value="pendiente">Pendientes</option></select></div><div id="hisList"></div>
+<div class="card"><div class="lbl">Respaldo de tus datos</div><div class="mute">Tus trabajos se guardan en este teléfono. Descarga un respaldo de vez en cuando por seguridad.</div><div class="mute" id="lbInfo"></div>
 <button class="btn alt" id="bkDown">Descargar respaldo</button>
 <label class="btn alt" style="cursor:pointer">Restaurar respaldo<input type="file" id="bkFile" accept=".json,application/json" hidden></label></div></section>
 
 <section id="rep">
+  <div class="card"><label for="rc">Cliente</label><select id="rc"></select><label for="rp">Período rápido</label><select id="rp"><option value="">Elegir días a mano</option><option value="hoy">Hoy</option><option value="sem">Esta semana</option><option value="mes">Este mes</option></select></div>
   <div class="card">
     <div class="row" style="justify-content:space-between;align-items:center">
       <div class="lbl" style="margin:0">Días a enviar</div>
@@ -128,6 +145,7 @@ textarea{min-height:84px;resize:vertical}
     <a class="btn wa" id="wa" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a>
     <button class="btn alt" id="share">Compartir o guardar en Notas</button>
     <button class="btn alt" id="copy">Copiar texto</button>
+    <button class="btn alt" id="txt">Descargar TXT</button><button class="btn alt" id="csv">Descargar CSV</button><button class="btn alt" id="prt">Imprimir</button>
   </div>
 </section>
 </main>
@@ -135,13 +153,14 @@ textarea{min-height:84px;resize:vertical}
 
 <script>
 (function(){
-var types=['Instalación','Desinstalación'],jobs=[],selType=null,editId=null,removing=false,pickedDays={},phone='',keep=true;
+var types=['Instalación','Desinstalación'],jobs=[],lc={client:'',place:''},tq='',lb=0,lim=50,lastKey='',lastT=0,selType=null,editId=null,removing=false,pickedDays={},phone='',keep=true;
 function $(s){return document.querySelector(s)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function load(){try{var d=JSON.parse(localStorage.getItem('trabajos')||'null');if(d){types=d.types||types;jobs=d.jobs||[];phone=d.phone||'';if(typeof d.keep==='boolean')keep=d.keep}}catch(e){}}
-function snap(){return {types:types,jobs:jobs,phone:phone,keep:keep}}
+function load(){try{var d=JSON.parse(localStorage.getItem('trabajos')||'null');if(d){types=d.types||types;jobs=d.jobs||[];phone=d.phone||'';if(typeof d.keep==='boolean')keep=d.keep;lc=d.lc||lc;lb=d.lb||0}}catch(e){}}
+function snap(){return {types:types,jobs:jobs,phone:phone,keep:keep,lc:lc,lb:lb}}
 function save(){
-  try{localStorage.setItem('trabajos',JSON.stringify(snap()))}catch(e){}
+  try{localStorage.setItem('trabajos',JSON.stringify(snap()))}catch(e){toast('No se pudo guardar. Descarga un respaldo ya')}
+  fillDL();
 }
 function q(j){var n=parseInt(j.qty,10);return n>0?n:1}
 function qs(j){return q(j)>1?' x'+q(j):''}
@@ -154,30 +173,32 @@ function dayShort(iso){var p=iso.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show')},1800)}
 
 function tab(n){
-  ['reg','his','rep'].forEach(function(id){$('#'+id).classList.toggle('on',id===n)});
+  ['ini','reg','his','rep'].forEach(function(id){$('#'+id).classList.toggle('on',id===n)});
   document.querySelectorAll('.tabs button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===n)});
-  if(n==='his')renderHis();if(n==='rep')renderRep();
+  if(n==='ini')renderIni();if(n==='his')renderHis();if(n==='rep')renderRep();
 }
 document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){tab(b.dataset.t)}});
 
 function renderTypes(){
   var h='';
   types.forEach(function(t,i){
+    if(tq&&norm(t).indexOf(norm(tq))<0&&t!==selType)return;
     if(removing)h+='<button class="chip" data-rm="'+i+'">'+esc(t)+' <span class="x">✕</span></button>';
     else h+='<button class="chip" aria-pressed="'+(t===selType)+'" data-i="'+i+'">'+esc(t)+'</button>';
   });
   if(!removing)h+='<button class="chip add" id="addT">+ Nuevo tipo</button>';
   $('#types').innerHTML=h;
   $('#editTypes').textContent=removing?'Listo':'Quitar tipos';
-  $('#types').querySelectorAll('[data-i]').forEach(function(b){b.onclick=function(){selType=types[+b.dataset.i];renderTypes()}});
+  $('#types').querySelectorAll('[data-i]').forEach(function(b){b.onclick=function(){selType=types[+b.dataset.i];tq='';$('#tq').value='';renderTypes()}});
   $('#types').querySelectorAll('[data-rm]').forEach(function(b){b.onclick=function(){var t=types.splice(+b.dataset.rm,1)[0];if(selType===t)selType=null;save();renderTypes()}});
-  var a=$('#addT');if(a)a.onclick=function(){$('#newtype').style.display='flex';$('#ntInput').focus()};
+  var a=$('#addT');if(a)a.onclick=function(){$('#newtype').style.display='flex';$('#ntInput').value=tq;$('#ntInput').focus()};
 }
+$('#tq').oninput=function(){tq=this.value;renderTypes()};
 $('#editTypes').onclick=function(){removing=!removing;$('#newtype').style.display='none';renderTypes()};
 function addType(){
   var v=$('#ntInput').value.trim();if(!v)return;
   if(types.indexOf(v)<0)types.push(v);
-  selType=v;$('#ntInput').value='';$('#newtype').style.display='none';save();renderTypes();
+  selType=v;tq='';$('#tq').value='';$('#ntInput').value='';$('#newtype').style.display='none';save();renderTypes();
 }
 $('#ntAdd').onclick=addType;
 $('#ntInput').onkeydown=function(e){if(e.key==='Enter')addType()};
@@ -188,67 +209,74 @@ $('#qty').onblur=function(){$('#qty').value=getQty()};
 $('#keep').onchange=function(){keep=this.checked;save()};
 
 function resetForm(){
-  editId=null;$('#client').value='';$('#place').value='';$('#notes').value='';$('#date').value=today();$('#qty').value=1;
+  editId=null;$('#client').value='';$('#place').value='';$('#notes').value='';$('#date').value=today();$('#qty').value=1;clrx();
   $('#saveJob').textContent='Guardar trabajo';$('#cancelEdit').style.display='none';
 }
 $('#newClient').onclick=function(){$('#client').value='';$('#place').value='';$('#client').focus()};
 $('#saveJob').onclick=function(){
   if(!selType){toast('Elige un tipo de trabajo');return}
+  if(!$('#client').value.trim()){toast('Escribe el cliente');$('#client').focus();return}
+  if($('#price').value&&isNaN(parseFloat($('#price').value))){toast('El precio debe ser un número');return}
   var client=$('#client').value.trim(),place=$('#place').value.trim(),date=$('#date').value||today(),notes=$('#notes').value.trim(),qty=getQty();
   if(editId){
-    jobs.forEach(function(j){if(j.id===editId){j.type=selType;j.client=client;j.place=place;j.date=date;j.notes=notes;j.qty=qty}});
+    jobs.forEach(function(j){if(j.id===editId){j.type=selType;j.client=client;j.place=place;j.date=date;j.notes=notes;j.qty=qty;xf(j)}});
     save();resetForm();toast('Cambios guardados');return;
   }
-  jobs.push({id:Date.now()+''+Math.floor(Math.random()*1000),type:selType,client:client,place:place,date:date,notes:notes,qty:qty});
-  save();
+  var nj={id:Date.now()+''+Math.floor(Math.random()*1000),type:selType,client:client,place:place,date:date,notes:notes,qty:qty};xf(nj);
+  var dk=[nj.type,client,place,date,notes,qty,nj.price,nj.mat].join('|');
+  if(dk===lastKey&&Date.now()-lastT<8000){toast('Ya guardaste este mismo trabajo hace un momento');return}
+  lastKey=dk;lastT=Date.now();jobs.push(nj);lc={client:client,place:place};save();
   if(keep){
-    $('#notes').value='';$('#qty').value=1;selType=null;renderTypes();
+    $('#notes').value='';$('#qty').value=1;clrx();selType=null;renderTypes();
     toast('Guardado. Elige el siguiente trabajo');window.scrollTo(0,0);
   }else{resetForm();toast('Trabajo guardado')}
 };
 $('#cancelEdit').onclick=function(){resetForm();selType=null;renderTypes()};
 
-function byDay(){
-  var m={};jobs.forEach(function(j){(m[j.date]=m[j.date]||[]).push(j)});return m;
+function byDay(l){
+  var m={};(l||jobs).forEach(function(j){(m[j.date]=m[j.date]||[]).push(j)});return m;
 }
 function renderHis(){
-  var m=byDay(),ds=Object.keys(m).sort().reverse(),h='';
-  if(!ds.length)h='<div class="empty">Aún no hay trabajos.<br>Agrega el primero en Registrar.</div>';
+  var fl=filt(),m=byDay(fl),ds=Object.keys(m).sort().reverse(),h='';
+  var shown=0,tot=fl.length;h='<div class="mute" style="margin-bottom:6px">'+tot+' registros · '+fl.reduce(function(a,j){return a+q(j)},0)+' trabajos en total</div>';
+  if(!ds.length)h+='<div class="empty">'+(jobs.length?'Ningún trabajo coincide con los filtros.':'Aún no hay trabajos.<br>Agrega el primero en Registrar.')+'</div>';
   ds.forEach(function(d){
-    h+='<div class="day">'+esc(dayLong(d))+'</div>';
-    m[d].forEach(function(j){
-      h+='<div class="card"><div class="job"><div><b>'+esc(j.type)+esc(qs(j))+'</b>'+
-      (j.client?'<div>Cliente: '+esc(j.client)+'</div>':'')+(j.place?'<div>'+esc(j.place)+'</div>':'')+(j.notes?'<div class="mute">'+esc(j.notes)+'</div>':'')+
+    if(shown>=lim)return;h+='<div class="day">'+esc(dayLong(d))+'</div>';
+    m[d].forEach(function(j){if(++shown>lim)return;
+      h+='<div class="card"><div class="job"><div><b>'+esc(j.type)+esc(qs(j))+'</b>'+(j.status==='pendiente'?'<span class="badge">Pendiente</span>':'')+
+      (j.client?'<div>Cliente: <a href="#" data-c="'+esc(j.client)+'">'+esc(j.client)+'</a></div>':'')+(j.price?'<div>$'+esc(j.price)+'</div>':'')+(j.mat?'<div class="mute">Materiales: '+esc(j.mat)+'</div>':'')+(j.place?'<div>'+esc(j.place)+'</div>':'')+(j.notes?'<div class="mute">'+esc(j.notes)+'</div>':'')+
       '</div></div><div class="acts"><button class="btn alt sm" data-e="'+j.id+'">Editar</button>'+
       '<button class="btn alt sm" data-r="'+j.id+'">Repetir cliente y lugar</button>'+
       '<button class="btn alt sm" data-d="'+j.id+'" style="color:var(--danger)">Borrar</button></div></div>';
     });
   });
-  $('#hisList').innerHTML=h;
+  if(tot>lim)h+='<button class="btn alt" id="more">Ver más ('+(tot-lim)+')</button>';
+  $('#hisList').innerHTML=h;showLB();var mo=$('#more');if(mo)mo.onclick=function(){lim+=50;renderHis()};
+  $('#hisList').querySelectorAll('[data-c]').forEach(function(a){a.onclick=function(e){e.preventDefault();$('#fq').value=a.dataset.c;lim=50;renderHis();window.scrollTo(0,0)}});
   function find(id){return jobs.filter(function(x){return x.id===id})[0]}
   $('#hisList').querySelectorAll('[data-e]').forEach(function(b){b.onclick=function(){
     var j=find(b.dataset.e);if(!j)return;
     editId=j.id;selType=j.type;if(types.indexOf(j.type)<0)types.push(j.type);
-    $('#client').value=j.client||'';$('#place').value=j.place;$('#date').value=j.date;$('#notes').value=j.notes;$('#qty').value=q(j);
+    $('#client').value=j.client||'';$('#place').value=j.place;$('#date').value=j.date;$('#notes').value=j.notes;$('#qty').value=q(j);$('#price').value=j.price||'';$('#mat').value=j.mat||'';$('#status').value=j.status||'realizado';$('#ext').open=!!(j.price||j.mat||j.status==='pendiente');
     $('#saveJob').textContent='Guardar cambios';$('#cancelEdit').style.display='block';
     renderTypes();tab('reg');window.scrollTo(0,0);
   }});
   $('#hisList').querySelectorAll('[data-r]').forEach(function(b){b.onclick=function(){
     var j=find(b.dataset.r);if(!j)return;
     editId=null;selType=null;
-    $('#client').value=j.client||'';$('#place').value=j.place||'';$('#date').value=j.date;$('#notes').value='';$('#qty').value=1;
+    $('#client').value=j.client||'';$('#place').value=j.place||'';$('#date').value=j.date;$('#notes').value='';$('#qty').value=1;clrx();
     $('#saveJob').textContent='Guardar trabajo';$('#cancelEdit').style.display='none';
     renderTypes();tab('reg');window.scrollTo(0,0);toast('Elige el trabajo nuevo');
   }});
   $('#hisList').querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){
-    if(b.dataset.armed){jobs=jobs.filter(function(x){return x.id!==b.dataset.d});save();renderHis();return}
+    if(b.dataset.armed){jobs=jobs.filter(function(x){return x.id!==b.dataset.d});save();renderHis();toast('Trabajo eliminado');return}
     b.dataset.armed='1';b.textContent='¿Seguro? Toca otra vez';
     setTimeout(function(){if(b.isConnected){delete b.dataset.armed;b.textContent='Borrar'}},3000);
   }});
 }
 
 function renderRep(){
-  var m=byDay(),ds=Object.keys(m).sort().reverse(),h='';
+  fillRC();var m=byDay(rjobs()),ds=Object.keys(m).sort().reverse(),h='';
   if(!ds.length)h='<div class="empty">No hay trabajos para reportar.</div>';
   ds.forEach(function(d){
     var names=m[d].map(function(j){return j.type+qs(j)}).join(', ');
@@ -263,7 +291,7 @@ $('#allD').onclick=function(){Object.keys(byDay()).forEach(function(d){pickedDay
 $('#noneD').onclick=function(){pickedDays={};renderRep()};
 
 function buildText(){
-  var m=byDay(),ds=Object.keys(m).filter(function(d){return pickedDays[d]}).sort();
+  var m=byDay(rjobs()),ds=Object.keys(m).filter(function(d){return pickedDays[d]}).sort();
   if(!ds.length)return '';
   var L=['*REPORTE DE TRABAJOS*',ds.length>1?'Del '+dayShort(ds[0])+' al '+dayShort(ds[ds.length-1]):'Día '+dayShort(ds[0]),''],total=0,counts={};
   ds.forEach(function(d){
@@ -300,6 +328,44 @@ function copyTxt(t){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast('Texto copiado')},fb);else fb();
 }
 
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function xf(j){var p=$('#price').value.trim(),m=$('#mat').value.trim();if(p)j.price=p;else delete j.price;if(m)j.mat=m;else delete j.mat;j.status=$('#status').value}
+function clrx(){$('#price').value='';$('#mat').value='';$('#status').value='realizado';$('#ext').open=false}
+function dl(n,t,x){var b=new Blob([x],{type:t}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)}
+function showLB(){$('#lbInfo').textContent=lb?'Último respaldo: '+new Date(lb).toLocaleString('es'):'Aún no has descargado ningún respaldo.'}
+function fillDL(){var c={},p={},cl=norm($('#client').value.trim());jobs.forEach(function(j){if(j.client)c[j.client]=1;if(j.place&&(!cl||norm(j.client||'')===cl))p[j.place]=1});
+  var o=function(k){return Object.keys(k).sort().map(function(x){return'<option value="'+esc(x)+'">'}).join('')};$('#cl').innerHTML=o(c);$('#pl').innerHTML=o(p)}
+$('#client').oninput=fillDL;
+function filt(){var s=norm($('#fq').value.trim()),a=$('#fa').value,b=$('#fb').value,st=$('#fs').value;
+  return jobs.filter(function(j){return(!s||norm([j.type,j.client,j.place,j.notes].join(' ')).indexOf(s)>=0)&&(!a||j.date>=a)&&(!b||j.date<=b)&&(!st||(j.status||'realizado')===st)})}
+['fq','fa','fb','fs'].forEach(function(id){$('#'+id).oninput=function(){lim=50;renderHis()}});
+function bars(o,ord){var k=ord?Object.keys(o):Object.keys(o).sort(function(a,b){return o[b]-o[a]}).slice(0,5),m=Math.max.apply(null,k.map(function(x){return o[x]}).concat(1));
+  return k.map(function(x){return'<div class="brow"><span>'+esc(x)+'</span><div class="bar" style="width:'+Math.round(o[x]/m*45)+'%"></div><b>'+o[x]+'</b></div>'}).join('')||'<div class="mute">Sin datos todavía</div>'}
+function renderIni(){
+  var t=today(),d=parse(t),w=new Date(d);w.setDate(d.getDate()-((d.getDay()+6)%7));var wk=iso(w),mo=t.slice(0,7),ty={},cl={},ev={},pr=0,pm=0,i,x,
+  J=jobs.filter(function(j){return j.status!=='pendiente'}),n=function(a){return a.reduce(function(s,j){return s+q(j)},0)};
+  for(i=5;i>=0;i--){x=new Date(d.getFullYear(),d.getMonth()-i,1);ev[iso(x).slice(0,7)]=0}
+  J.forEach(function(j){ty[j.type]=(ty[j.type]||0)+q(j);if(j.client)cl[j.client]=(cl[j.client]||0)+q(j);var k=j.date.slice(0,7),p=parseFloat(j.price);if(k in ev)ev[k]+=q(j);if(p>0){pr+=p;if(k===mo)pm+=p}});
+  var K=[['Total realizados',n(J)],['Hoy',n(J.filter(function(j){return j.date===t}))],['Esta semana',n(J.filter(function(j){return j.date>=wk&&j.date<=t}))],['Este mes',n(J.filter(function(j){return j.date.slice(0,7)===mo}))]];
+  if(pr>0)K.push(['Ingresos totales','$'+pr.toFixed(2)],['Ingresos del mes','$'+pm.toFixed(2)]);
+  var pe=jobs.length-J.length;if(pe)K.push(['Pendientes',pe]);
+  $('#stats').innerHTML=(!lb||Date.now()-lb>6048e5?'<div class="card" style="border-color:var(--acc)">⚠ Hace tiempo que no descargas un respaldo. Ve a Historial y toca Descargar respaldo.</div>':'')+
+  '<div class="kpis">'+K.map(function(k){return'<div class="kpi"><b>'+k[1]+'</b>'+k[0]+'</div>'}).join('')+'</div>'+
+  '<div class="card"><div class="lbl">Tipos de trabajo más frecuentes</div>'+bars(ty)+'</div><div class="card"><div class="lbl">Clientes con más trabajos</div>'+bars(cl)+'</div><div class="card"><div class="lbl">Trabajos por mes (últimos 6)</div>'+bars(ev,1)+'</div>';
+}
+function rjobs(){var c=$('#rc').value;return c?jobs.filter(function(j){return j.client===c}):jobs}
+function fillRC(){var s=$('#rc'),v=s.value,c={};jobs.forEach(function(j){if(j.client)c[j.client]=1});s.innerHTML='<option value="">Todos los clientes</option>'+Object.keys(c).sort().map(function(x){return'<option>'+esc(x)+'</option>'}).join('');s.value=v}
+$('#rc').onchange=function(){pickedDays={};renderRep()};
+$('#rp').onchange=function(){var v=this.value,t=today(),d=parse(t),w=new Date(d);w.setDate(d.getDate()-((d.getDay()+6)%7));var f=v==='hoy'?t:v==='sem'?iso(w):v==='mes'?t.slice(0,8)+'01':'';
+  pickedDays={};if(f)Object.keys(byDay(rjobs())).forEach(function(k){if(k>=f&&k<=t)pickedDays[k]=true});renderRep()};
+$('#txt').onclick=function(){var t=$('#prev').value;if(!t.trim()){toast('Elige al menos un día');return}dl('reporte-trabajos-'+today()+'.txt','text/plain',t)};
+$('#csv').onclick=function(){var r=rjobs().filter(function(j){return pickedDays[j.date]}).sort(function(a,b){return a.date<b.date?-1:1});if(!r.length){toast('Elige al menos un día');return}
+  var c=function(x){return'"'+String(x==null?'':x).replace(/"/g,'""')+'"'};
+  dl('reporte-trabajos-'+today()+'.csv','text/csv','\ufeff'+['Fecha,Cliente,Lugar,Tipo,Cantidad,Estado,Precio,Materiales,Notas'].concat(r.map(function(j){return[j.date,j.client,j.place,j.type,q(j),j.status||'realizado',j.price,j.mat,j.notes].map(c).join(',')})).join('\r\n'))};
+$('#prt').onclick=function(){var t=$('#prev').value;if(!t.trim()){toast('Elige al menos un día');return}var w=window.open('','_blank');if(!w){toast('Permite las ventanas emergentes');return}
+  w.document.write('<title>Reporte de trabajos</title><pre style="font:14px/1.6 monospace;white-space:pre-wrap">'+esc(t.replace(/\*/g,''))+'</pre>');w.document.close();w.print()};
+function dupChk(o){var m=jobs.filter(function(j){return j.date===o.date&&j.type===o.type&&(j.place||'')===o.place&&(j.client||'')===o.client})[0];
+  o.dup=!!m;o.why=m?'Ya existe un trabajo con el mismo tipo, cliente, lugar y día ('+dayShort(o.date)+').':''}
 var impItems=[];
 function renderImp(){
   var out=$('#impOut');
@@ -307,11 +373,15 @@ function renderImp(){
   var h='<div class="lbl">Encontré '+impItems.length+(impItems.length===1?' trabajo':' trabajos')+'</div>',n=0;
   impItems.forEach(function(o,i){
     if(o.on)n++;
-    h+='<label class="pick'+(o.on?' on':'')+'"><input type="checkbox" data-k="'+i+'"'+(o.on?' checked':'')+'><span><b>'+esc(o.type)+esc(qs(o))+'</b> · '+esc(dayShort(o.date))+'<br><span class="mute">'+esc([o.client,o.place].filter(Boolean).join(' · ')||'Sin cliente ni lugar')+(o.notes?' — '+esc(o.notes):'')+(o.dup?' (ya registrado)':'')+'</span></span></label>';
+    h+='<div class="card"><label class="pick'+(o.on?' on':'')+'" style="margin:0 0 8px"><input type="checkbox" data-k="'+i+'"'+(o.on?' checked':'')+'><b>Importar</b>'+(o.dup?'<span class="badge">posible duplicado</span>':'')+'</label>'+
+    '<div class="row"><input data-f="type" data-i="'+i+'" value="'+esc(o.type)+'"><input data-f="qty" data-i="'+i+'" type="number" min="1" value="'+q(o)+'" style="max-width:80px"></div>'+
+    '<input data-f="client" data-i="'+i+'" value="'+esc(o.client)+'" placeholder="Cliente" style="margin-top:6px"><input data-f="place" data-i="'+i+'" value="'+esc(o.place)+'" placeholder="Lugar" style="margin-top:6px"><input data-f="date" data-i="'+i+'" type="date" value="'+esc(o.date)+'" style="margin-top:6px"><input data-f="notes" data-i="'+i+'" value="'+esc(o.notes||'')+'" placeholder="Notas" style="margin-top:6px">'+
+    (o.dup?'<div class="mute" style="margin-top:6px">'+esc(o.why)+'</div>':'')+'</div>';
   });
   h+='<button class="btn" id="impAdd"'+(n?'':' disabled')+'>Agregar '+n+' al registro</button>';
   out.innerHTML=h;
-  out.querySelectorAll('input').forEach(function(c){c.onchange=function(){impItems[+c.dataset.k].on=c.checked;renderImp()}});
+  out.querySelectorAll('[data-k]').forEach(function(c){c.onchange=function(){impItems[+c.dataset.k].on=c.checked;renderImp()}});
+  out.querySelectorAll('[data-f]').forEach(function(c){c.onchange=function(){var o=impItems[+c.dataset.i],f=c.dataset.f;o[f]=f==='qty'?(parseInt(c.value,10)||1):c.value.trim();if(f==='type'&&!o.type)o.type='Trabajo';dupChk(o);renderImp()}});
   $('#impAdd').onclick=function(){
     var added=0;
     impItems.forEach(function(o){
@@ -374,30 +444,29 @@ $('#impRead').onclick=function(){
   var txt=$('#impText').value.trim();if(!txt){toast('Pega primero tu texto');return}
   impItems=parseNote(txt);
   impItems.forEach(function(o){
-    o.dup=jobs.some(function(j){return j.date===o.date&&j.type===o.type&&(j.place||'')===o.place&&(j.client||'')===o.client});
-    o.on=!o.dup;
+    dupChk(o);o.on=!o.dup;
   });
   renderImp();
 };
-$('#bkDown').onclick=function(){
-  var b=new Blob([JSON.stringify(snap(),null,1)],{type:'application/json'}),a=document.createElement('a');
-  a.href=URL.createObjectURL(b);a.download='respaldo-trabajos-'+today()+'.json';
-  document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
-};
+$('#bkDown').onclick=function(){lb=Date.now();save();dl('respaldo-trabajos-'+today()+'.json','application/json',JSON.stringify(snap(),null,1));showLB();toast('Respaldo descargado')};
 $('#bkFile').onchange=function(){
   var f=this.files[0];if(!f)return;var r=new FileReader();
   r.onload=function(){
     try{
-      var d=JSON.parse(r.result),ids={};jobs.forEach(function(j){ids[j.id]=1});
-      (d.jobs||[]).forEach(function(j){if(j&&j.id&&!ids[j.id]){jobs.push(j);ids[j.id]=1}});
-      (d.types||[]).forEach(function(t){if(types.indexOf(t)<0)types.push(t)});
-      save();renderTypes();renderHis();toast('Respaldo restaurado');
-    }catch(e){toast('Archivo no válido')}
+      var d=JSON.parse(r.result);if(!d||!Array.isArray(d.jobs))throw 0;
+      var ok=d.jobs.filter(function(j){return j&&j.id&&j.type&&/^\d{4}-\d{2}-\d{2}$/.test(j.date)}),bad=d.jobs.length-ok.length,ids={};
+      jobs.forEach(function(j){ids[j.id]=1});var nw=ok.filter(function(j){return!ids[j.id]});
+      if(!confirm('El respaldo tiene '+ok.length+' trabajos ('+nw.length+' nuevos'+(bad?'; '+bad+' inválidos se omitirán':'')+'). Se agregarán a tus datos actuales sin borrar nada. ¿Continuar?'))return;
+      nw.forEach(function(j){jobs.push(j)});(d.types||[]).forEach(function(t){if(typeof t==='string'&&types.indexOf(t)<0)types.push(t)});
+      save();renderTypes();renderHis();toast('Respaldo restaurado: '+nw.length+' trabajos nuevos');
+    }catch(e){toast('Archivo de respaldo no válido')}
   };
   r.readAsText(f);this.value='';
 };
 if(navigator.storage&&navigator.storage.persist){try{navigator.storage.persist()}catch(e){}}
 load();$('#date').value=today();$('#keep').checked=keep;renderTypes();
+if(keep&&lc.client){$('#client').value=lc.client;$('#place').value=lc.place}
+fillDL();tab('ini');window.addEventListener('pagehide',save);
 
 })();
 </script>
