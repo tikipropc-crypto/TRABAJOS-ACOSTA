@@ -153,7 +153,7 @@ select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5p
 
 <script>
 (function(){
-var types=['Instalación','Desinstalación'],jobs=[],lc={client:'',place:''},tq='',lb=0,lim=50,lastKey='',lastT=0,selType=null,editId=null,removing=false,pickedDays={},phone='',keep=true;
+var types=['Instalación','Desinstalación'],jobs=[],lc={client:'',place:''},tq='',lb=0,lim=50,lastKey='',lastT=0,selType=null,editId=null,removing=false,showAll=false,pickedDays={},phone='',keep=true;
 function $(s){return document.querySelector(s)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function load(){try{var d=JSON.parse(localStorage.getItem('trabajos')||'null');if(d){types=d.types||types;jobs=d.jobs||[];phone=d.phone||'';if(typeof d.keep==='boolean')keep=d.keep;lc=d.lc||lc;lb=d.lb||0}}catch(e){}}
@@ -180,16 +180,24 @@ function tab(n){
 document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){tab(b.dataset.t)}});
 
 function renderTypes(){
-  var h='';
+  var h='',show=removing||showAll||!!tq,found=0;
   types.forEach(function(t,i){
+    if(!show&&t!==selType)return;
     if(tq&&norm(t).indexOf(norm(tq))<0&&t!==selType)return;
+    found++;
     if(removing)h+='<button class="chip" data-rm="'+i+'">'+esc(t)+' <span class="x">✕</span></button>';
     else h+='<button class="chip" aria-pressed="'+(t===selType)+'" data-i="'+i+'">'+esc(t)+'</button>';
   });
-  if(!removing)h+='<button class="chip add" id="addT">+ Nuevo tipo</button>';
+  if(!removing){
+    if(!show&&!selType)h+='<div class="mute" style="width:100%">Escribe arriba para buscar el tipo de trabajo</div>';
+    if(tq&&!found)h+='<div class="mute" style="width:100%">No hay ese tipo. Puedes agregarlo:</div>';
+    if(show)h+='<button class="chip add" id="addT">+ Nuevo tipo</button>';
+    if(!tq)h+='<button class="chip add" id="allT">'+(showAll?'Ocultar lista':'Ver todos ('+types.length+')')+'</button>';
+  }
   $('#types').innerHTML=h;
+  var al=$('#allT');if(al)al.onclick=function(){showAll=!showAll;renderTypes()};
   $('#editTypes').textContent=removing?'Listo':'Quitar tipos';
-  $('#types').querySelectorAll('[data-i]').forEach(function(b){b.onclick=function(){selType=types[+b.dataset.i];tq='';$('#tq').value='';renderTypes()}});
+  $('#types').querySelectorAll('[data-i]').forEach(function(b){b.onclick=function(){selType=types[+b.dataset.i];tq='';showAll=false;$('#tq').value='';renderTypes()}});
   $('#types').querySelectorAll('[data-rm]').forEach(function(b){b.onclick=function(){var t=types.splice(+b.dataset.rm,1)[0];if(selType===t)selType=null;save();renderTypes()}});
   var a=$('#addT');if(a)a.onclick=function(){$('#newtype').style.display='flex';$('#ntInput').value=tq;$('#ntInput').focus()};
 }
@@ -198,7 +206,7 @@ $('#editTypes').onclick=function(){removing=!removing;$('#newtype').style.displa
 function addType(){
   var v=$('#ntInput').value.trim();if(!v)return;
   if(types.indexOf(v)<0)types.push(v);
-  selType=v;tq='';$('#tq').value='';$('#ntInput').value='';$('#newtype').style.display='none';save();renderTypes();
+  selType=v;tq='';showAll=false;$('#tq').value='';$('#ntInput').value='';$('#newtype').style.display='none';save();renderTypes();
 }
 $('#ntAdd').onclick=addType;
 $('#ntInput').onkeydown=function(e){if(e.key==='Enter')addType()};
